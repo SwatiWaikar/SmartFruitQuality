@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Fruit Quality Detection System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <!-- Header Banner -->
+    <header class="header">
+        <div class="header-container">
+            <div class="logo-area">
+                <span class="logo-icon">🍎</span>
+                <div>
+                    <h1>Smart Fruit Quality Detection</h1>
+                    <p class="subtitle">AI & Computer Vision Automated Classification System</p>
+                </div>
+            </div>
+            <div class="tech-badges">
+                <span class="badge badge-tech">MobileNetV2</span>
+                <span class="badge badge-tech">TensorFlow</span>
+                <span class="badge badge-tech">OpenCV</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="main-container">
+
+        <!-- Error Notification -->
+        {% if error_message %}
+        <div class="alert alert-error">
+            <strong>Notice:</strong> {{ error_message }}
+        </div>
+        {% endif %}
+
+        <div class="grid-layout">
+
+            <!-- Card 1: Input & Image Acquisition -->
+            <section class="card input-card">
+                <div class="card-header">
+                    <h2>Image Acquisition</h2>
+                    <p>Select a fruit photo or trigger your laptop camera</p>
+                </div>
+
+                <!-- File Upload Form -->
+                <form action="/" method="POST" enctype="multipart/form-data" class="upload-form" id="uploadForm">
+                    <input type="hidden" name="action" value="upload">
+                    
+                    <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+                        <div class="dropzone-content" id="dropzonePrompt">
+                            <span class="upload-icon">📁</span>
+                            <p class="dropzone-text"><strong>Click to browse</strong> or drag & drop image</p>
+                            <p class="dropzone-hint">Supports JPG, PNG, WEBP, BMP</p>
+                        </div>
+                        <img id="imagePreview" class="image-preview hidden" alt="Image preview">
+                    </div>
+                    
+                    <input type="file" name="image" id="fileInput" class="hidden-input" accept="image/*" onchange="previewSelectedImage(event)">
+
+                    <div class="action-buttons">
+                        <button type="submit" class="btn btn-primary" id="analyzeBtn" disabled>
+                            <span>🔍</span> Analyze Fruit Quality
+                        </button>
+                    </div>
+                </form>
+
+                <div class="divider"><span>OR</span></div>
+
+                <!-- Webcam Direct Capture Form -->
+                <form action="/" method="POST" class="webcam-form">
+                    <input type="hidden" name="action" value="webcam">
+                    <button type="submit" class="btn btn-secondary">
+                        <span>📷</span> Capture via Laptop Webcam
+                    </button>
+                </form>
+            </section>
+
+            <!-- Card 2: AI Analysis Results -->
+            <section class="card result-card">
+                <div class="card-header">
+                    <h2>Classification Results</h2>
+                    <p>Real-time visual condition evaluation</p>
+                </div>
+
+                {% if result and result.success %}
+                <div class="results-content">
+
+                    <!-- Analyzed Image Thumbnail -->
+                    {% if image_url %}
+                    <div class="result-image-box">
+                        <img src="{{ image_url }}" alt="Analyzed Fruit" class="result-img">
+                    </div>
+                    {% endif %}
+
+                    <!-- Primary Condition Output -->
+                    <div class="metric-row">
+                        <span class="metric-label">Predicted Condition:</span>
+                        {% set pclass = result.predicted_class | upper %}
+                        <span class="condition-badge condition-{{ result.predicted_class }}">
+                            {{ pclass }}
+                        </span>
+                    </div>
+
+                    <!-- Model Confidence -->
+                    <div class="metric-row">
+                        <span class="metric-label">Model Confidence:</span>
+                        <span class="metric-value highlight">{{ result.confidence_percentage }}</span>
+                    </div>
+
+                    <!-- Defect Detection Notice -->
+                    <div class="metric-row">
+                        <span class="metric-label">Visible Defect:</span>
+                        <span class="metric-value muted">Not evaluated (Visual Condition Active)</span>
+                    </div>
+
+                    <!-- Probability Distribution Breakdown -->
+                    <div class="probability-section">
+                        <h3>Class Probability Distribution</h3>
+                        <div class="prob-list">
+                            {% for cls_name, prob in result.probabilities.items() %}
+                            <div class="prob-item">
+                                <div class="prob-labels">
+                                    <span class="prob-name">{{ cls_name | capitalize }}</span>
+                                    <span class="prob-val">{{ (prob * 100) | round(1) }}%</span>
+                                </div>
+                                <div class="progress-bar-bg">
+                                    <div class="progress-bar-fill fill-{{ cls_name }}" style="width: {{ prob * 100 }}%;"></div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                </div>
+                {% else %}
+                <!-- Empty Placeholder State -->
+                <div class="empty-state">
+                    <span class="empty-icon">🍏</span>
+                    <h3>No Analysis Performed Yet</h3>
+                    <p>Upload a fruit image or take a webcam snapshot to view condition classification and confidence scores.</p>
+                </div>
+                {% endif %}
+
+            </section>
+
+        </div>
+
+        <!-- Academic Disclaimer -->
+        <footer class="footer-disclaimer">
+            <p><strong>Academic Note:</strong> This system uses a deep convolutional neural network (MobileNetV2) trained to identify surface visual features (ripeness stages, surface decay). It does not perform biochemical toxicology or microbiological pathogen testing.</p>
+        </footer>
+
+    </main>
+
+    <!-- Client-side preview script -->
+    <script>
+        function previewSelectedImage(event) {
+            const input = event.target;
+            const preview = document.getElementById('imagePreview');
+            const prompt = document.getElementById('dropzonePrompt');
+            const analyzeBtn = document.getElementById('analyzeBtn');
+
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    preview.src = e.target.result;
+                    preview.classList.remove('hidden');
+                    prompt.classList.add('hidden');
+                    analyzeBtn.disabled = false;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+    </script>
+
+</body>
+</html>
